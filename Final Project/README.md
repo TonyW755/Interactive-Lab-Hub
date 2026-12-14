@@ -1,284 +1,187 @@
-# Glove Band
+# Final Project
 
-A rhythm game for the Glove Band project. Each Raspberry Pi glove sends finger taps over Wi-Fi to a
-server on your computer. The browser game shows scrolling notes, judges every tap
-(PERFECT / GREAT / GOOD / MISS), plays the music and ranks the band at the end (S, A, B, C, D).
+**Team:** Rohil Saraf, Yuxuan Wang (yw2946), Max Corkran (mc3223), Xie Li (xl2323)
 
-```
- Pi 1 (melody glove) ─┐
- Pi 2 (chord glove)  ─┼── Wi-Fi ──► server.py on the computer ──► game page in Chrome ──► speakers
- Pi 3 (drum glove)   ─┘            (port 8080)                     (http://localhost:8080)
-```
+**Project name: Glove Band**
 
-It can also run with **one phone per player** (see *Phones* below): each phone pairs with that player's
-glove: it shows their notes and which finger to press next, plays their glove, and adds FEVER, live
-band call-outs and cheers. The computer plays the whole band through its speakers too.
+---
 
-```
- Alex: glove + Pi 1 ──┐               ┌──► Alex's phone: notes, NEXT finger, his glove's sound, FEVER, his score
- Sam:  glove + Pi 2 ──┼─► server.py ──┼──► Sam's phone
-                      │               └──► big screen + speakers: the whole band, live scoreboard, results
-```
+## 1. Team & Work Distribution
 
-## Files
+Original plan, one glove and one shared software piece per person:
+
+| Person | Hardware (planned) | Software (shared piece) |
+| :--- | :--- | :--- |
+| Rohil Saraf | Melody glove: sensors, wiring, Pi 5 + MCP3008 setup | Tap detection and signal processing (MCP3008 reads, debouncing, per-finger calibration) |
+| Yuxuan Wang (yw2946) | Chord glove: sensors, wiring, Pi 5 + MCP3008 setup | Networking (host hotspot, Pi to host protocol, latency testing) |
+| Max Corkran (mc3223) | Drum glove: sensors, wiring, Pi 5 + MCP3008 setup | Sound engine (playback, instrument mapping, latency tuning) |
+| Xie Li (xl2323) | Sensor calibration and QA across gloves | On-screen note/rhythm guide |
+
+We ended up building two gloves (melody and chords), not three. See **how it actually split** below and the full breakdown in §10 and §11.
+
+**How it actually split:** Yuxuan Wang (goes by Tony) and Xie Li (goes by Jack) did the coding: the server, game UI, and Pi client. Rohil Saraf and Max Corkran did the hardware assembly (gloves, wiring, Pi + MCP3008 setup) and the documentation.
+
+---
+
+## 2. Big Idea
+
+**Glove Band** turns gloves into instruments: melody, chords, and drums. Each glove has a force-sensitive resistor on every fingertip. A Raspberry Pi 5 worn on the forearm, with an MCP3008 ADC on a proto HAT, reads that glove's five fingers and sends tap events over Wi-Fi to `server.py` on a host laptop. The host runs a browser-based rhythm game (`static/index.html` + `game.js`): notes scroll down a highway, each glove's finger boxes light up as the player taps, and every tap is judged PERFECT, GREAT, GOOD, or MISS against the beat. At the end of a song each player and the whole band get a letter rank (S to D) plus combo bonuses like FULL COMBO.
+
+We built two gloves, melody and chords. Drums always plays on AUTO or keyboard. Any part can be played by a connected glove, by keyboard (`Q W E R T` for melody, `A S D F G` for chords, `Z X C V B` for drums, thumb to pinky), or set to AUTO so the computer plays it. That means the game is playable and testable before any glove is wired up. There's also a "bring your own song" mode: load any MP3, M4A, or WAV, record a note chart by tapping along, and play it back. A full ready-made chart ("Legends Never Die") ships with the project alongside a few original songs in `static/songs.js`.
+
+This replaces our original "Drum on Any Surface" concept (webcam + surface-tracking gloves). We dropped the webcam because it added occlusion and calibration risk without adding to the core interaction. Fingertip sensing alone is enough to know which finger is tapping and how hard.
+
+---
+
+## 3. Project Timeline
+
+- **Done (Nov 16 to 18 working sessions):** Settled on the final design after iterating through several versions (webcam and gloves, then a wired single host, then one Pi per glove, then Pi per glove with a laptop as host). Priced and identified parts.
+- **Done, ahead of schedule:** The host-side software is built and working: `server.py` relays glove taps over WebSocket to the browser, the game UI has a note highway, scoring, ranking, and a keyboard/AUTO fallback per part, and `pi_client.py` reads the five finger sensors via MCP3008 and sends taps (with a `--mock` mode for testing without hardware). A ready-made song and chart ship with it. The game was playable end to end on keyboard/AUTO well before the check-off.
+- **By functional check-off (week of Dec 1):** Got one real glove talking to the server: FSR taps read through the MCP3008, sent over Wi-Fi, judged, and played with low enough latency to feel responsive.
+- **Dec 1 to 7:** Built the second glove (chords), got both Pis connecting to the server reliably, calibrated tap thresholds per player.
+- **Dec 7 (final presentations):** Done. Live demo with both gloves (melody and chords) working; classmates tried it at our table during the walk-around.
+- **Dec 7 to 14:** Finishing documentation, photos, video, and write-up.
+
+---
+
+## 4. Parts to Acquire
+
+| Part | Qty | Notes |
+| :--- | :--- | :--- |
+| Raspberry Pi 5 | 2 | One per glove |
+| MCP3008 ADC chip (+ DIP-16 socket) | 2 (+1 spare) | Pi 5 has no analog input, needed to read the FSRs |
+| Proto HAT (40-pin, full-size Pi) | 2 | One per Pi, holds the MCP3008 + resistors, solders onto the GPIO header |
+| Force-sensitive resistor (FSR 402, 1/2") | 10 (+5 spares) | One per fingertip, 2 gloves x 5 fingers |
+| 10k ohm resistors | 10 (+spares) | One per finger channel, pull-down to ground |
+| Thin fitted gloves | 2 | Base for mounting sensors |
+| Hookup wire, heat-shrink, thread/Velcro | 1 set | Wiring fingertip sensors to the HAT, mounting Pi to forearm strap |
+| Forearm strap/armband | 2 | Holds the Pi + power bank on each player's arm |
+| USB-C power bank (5V/3A) | 2 | Powers each worn Pi |
+| microSD card | 2 (if not already set up) | Per Pi, if not already imaged |
+| Host computer | 1 (existing laptop) | Runs the display, sound engine, and receives Wi-Fi taps |
+
+Estimated total: ~$170 to 200 for sensors, HATs, MCP3008s, straps, and power banks (Pis already owned).
+
+---
+
+## 5. Fallback Plan
+
+If the multi-glove wireless design proved too unreliable or slow to get working:
+
+0. **Already built in: keyboard/AUTO fallback.** The game lets any part be played on keyboard or handed to AUTO, and `pi_client.py --mock` simulates a glove from any computer. Even if a glove is broken on demo day, the band can still play and be judged. This isn't a last resort, it's how we tested all along.
+1. **First fallback: go wired.** Skip the per-glove Pi and Wi-Fi networking, and instead run each glove's wire bundle directly to an MCP3008 breakout wired to the host computer. Sensing, calibration, and the on-screen guide stay the same; we'd just lose the wearable aspect.
+2. **Second fallback: narrow the glove count.** If a glove couldn't be finished in time, get the working gloves fully functional end to end and present the rest as a stretch goal. This is what actually happened: we finished melody and chords, and left drums on AUTO/keyboard.
+
+---
+
+## 6. Functioning Project
+
+At final presentations (Dec 7), **both gloves worked end to end**: a player puts on a glove wired to a Pi 5, the MCP3008 reads the five fingertip FSRs, the Pi sends taps over Wi-Fi to `server.py` on a laptop, and the browser game shows the falling notes, judges each tap, and plays the matching sound. Drums ran on AUTO/keyboard, the built-in fallback, since we only built two gloves.
+
+![Setup overview with both gloves and the game screen](media/final/setup-overview-with-game-screen.jpeg)
+
+![Both gloves with their Pi 5 + MCP3008 units](media/final/gloves-with-pis-overhead.jpg)
+
+![Live gameplay, judged taps and score](media/final/gameplay-miss-judgement.jpeg)
+![Live gameplay, live score](media/final/gameplay-score-closeup.jpeg)
+
+## 7. Documentation of Design Process
+
+### 7a. Storyboard / initial concept sketches (hand-drawn, no AI)
+
+Our original storyboard, sketched on paper before any code was written. Students notice the gloves at the Maker Lab, put them on and see the screen, pick an instrument and song ("Let It Go"), tap fingers along to on-screen cues, interact with each other mid-song, then see the final score screen with a winner.
+
+![Hand-drawn storyboard](media/sketches/storyboard-01.jpg)
+
+### 7b. Build timeline (photos of the idea developing)
+
+Close-up shots of the finger-sensor wiring on the gloves, taken mid-build:
+
+![Glove sensor wiring, closeup 1](media/build/glove-sensor-wiring-closeup-1.jpeg)
+![Glove sensor wiring, closeup 2](media/build/glove-sensor-wiring-closeup-2.jpeg)
+
+_(More build photos, an earlier breadboard-only stage with a bare Pi and MCP3008 before the gloves were wired in, to add if we find them.)_
+
+### 7c. Iteration log
+
+A short running log, one entry per real design change, written close to when it happened.
+
+- **Design phase:** Dropped the webcam-based surface tracking. Occlusion and calibration made it unreliable, and fingertip sensing alone was enough to know which finger tapped and how hard.
+- **Design phase:** Moved from a wired single-host design to one Pi per glove, then settled on a laptop as the host instead of a Pi, since the laptop has more compute for the game and sound.
+- **Pre-presentation:** We had one shared big screen for setup and play. It didn't scale to showing five-finger cues clearly for multiple players at once, and pairing a glove to a player was awkward with no per-player interface. So we moved individual pairing and per-player note instructions onto each player's phone, keeping the big screen for the overall band view.
+- **Dec 7 testing:** Testers said the phone-based individual screens felt distracting. This suggests the next iteration should move back toward a single shared display everyone reads together, instead of relying on individual phones for in-game cues.
+
+## 7d. Test with Users
+
+At final presentations (Dec 7), classmates stopped by our table during the walk-around and tried the gloves themselves. This is our non-team user testing.
+
+![Classmates trying a glove, 1](media/testing/classmates-trying-glove-1.jpeg)
+![Classmates trying a glove, 2](media/testing/classmates-trying-glove-2.jpeg)
+![Crowd around the demo, 1](media/testing/crowd-watching-demo-1.jpeg)
+![Crowd around the demo, 2](media/testing/crowd-watching-demo-2.jpeg)
+![Crowd around the demo, 3](media/testing/crowd-watching-demo-3.jpeg)
+![Crowd around the demo, 4](media/testing/crowd-watching-demo-4.jpeg)
+![Users smiling while trying the gloves](media/testing/users-smiling-trying-gloves.jpeg)
+![User trying a glove, closeup](media/testing/users-trying-gloves-closeup.jpeg)
+
+Video clips from the same session (hosted on Drive to keep the repo small):
+
+- [video-1](https://drive.google.com/file/d/1MTXZCUgcWvcunsirSQsW9Cvhhi4d9gez/view)
+- [video-2](https://drive.google.com/file/d/1ZtJnZ6uMoBimgYJgFU6z_O5g2kEXVoU5/view)
+- [video-3](https://drive.google.com/file/d/1YH4Mm6y-y9qITJQQBxn3Ro7w17y-ZwTj/view)
+- [video-4](https://drive.google.com/file/d/1L9JTfLszG5M95Mmk8Ybkb0OrTF3JEOJU/view)
+- [video-5](https://drive.google.com/file/d/1gD1hqxzdE6zi_2uIFI8y3wKk_NvCbaS-/view)
+- [video-6](https://drive.google.com/file/d/1LgXcpRybarzN6Z09PISJzoJZP-pWDDea/view)
+- [video-7](https://drive.google.com/file/d/15XcGXIZPIhRfRj2xxd7x3kW9XuYYLsJ_/view)
+
+**What we did:** classmates stopping by our table during the Dec 7 walk-around put on a glove, picked a song, and played a part (melody or chords) while watching the big screen and their phone for cues.
+
+**What we observed:**
+- Testers wanted to try both gloves, not just the one we handed them. Interest in swapping instruments, not just playing one part.
+- Fingers got tired on some instruments. The faster, denser parts tire fingers out quicker than others.
+- Looking at the phone was a little distracting. Splitting attention between the glove, the phone, and the big screen pulled focus away from the physical tapping itself. More than one tester suggested a single shared screen everyone watches together, like a party game such as Twister, would feel more fun and social than individual phones.
+- Some instruments were noticeably easier to play than others. Difficulty isn't balanced across melody and chords yet.
+- The wire from glove to Pi restricts movement. Testers said it would be nice to just raise a hand and tap in the air, without being tethered to the board on their forearm.
+
+## 8. Archive of Code & Design Files
+
+The game software is built and lives in [`Final Project/code/`](code/) in this repo, synced from teammate Tony's fork, where it's maintained:
 
 | File | Runs on | What it does |
-|---|---|---|
-| `server.py` | Computer | Serves the pages, pairs gloves with phones, relays taps, keeps one clock |
-| `static/index.html`, `game.js` | Computer's browser | The big screen: lobby, note highway, backing music, scoring, results |
-| `static/phone.html`, `phone.js` | Each player's phone | Pair gloves, pick parts, your own notes and score |
-| `static/songs.js` | Both | The songs. Edit it to add your own |
-| `pi_client.py` | Each Pi | Reads the finger sensors (one MCP3008 per glove) and sends taps |
+| :--- | :--- | :--- |
+| `server.py` | Host computer | Serves the game page, relays glove taps over WebSocket (`aiohttp`) |
+| `pi_client.py` | Each Pi | Reads the 5 finger sensors via MCP3008, sends taps (`--mock` mode for testing without hardware) |
+| `static/index.html`, `game.js`, `audio.js`, `style.css` | Browser | The game itself: lobby, note highway, judging/scoring, sound |
+| `static/songs.js` | Browser | Song definitions (notes/chords/drum patterns per part) |
+| `charts/legends-never-die.gloveband.json` | Browser | A ready-made full chart for all three parts (melody, chords, drums) |
+| `start-mac.command` | Host computer (Mac) | One-click setup + launch |
 
-## 1. Start the server (computer)
+This code is synced from Tony's fork as of Nov 30. Re-sync `Final Project/code/` from there before the final write-up if it changes further.
 
-**On a Mac, the easy way:** double-click `start-mac.command`. The first run sets up the Python
-packages (about a minute), then the game opens in your browser. Leave the window open while you play.
-If macOS says it can't check the file, right-click it → **Open** → **Open** (only needed once). If it asks
-whether Python may accept incoming connections, click **Allow** so the Pis can connect.
+## 9. Video
 
-**Any computer, by hand:** needs Python 3.9 or newer.
+Video of user testing, recorded during the Dec 7 final presentation walk-around, is linked from §7d above (hosted on Google Drive, not committed to the repo, to keep it small). [Full folder with all 7 clips](https://drive.google.com/drive/folders/1LgFly6azEs9L6RklRe9fOupOpm13NZNJ).
 
-```bash
-pip install aiohttp qrcode
-python server.py
-```
+## 10. Reflections
 
-It prints something like:
+**What we learned from testing:**
+- People want to try every instrument, not just one. Testers kept asking to swap gloves mid-session. Next time, switching instruments between players should be quick and expected, not an afterthought.
+- Physical fatigue is a real constraint we hadn't designed for. Denser, faster-tapping instruments tire fingers out noticeably quicker than others. Song and pattern design need to account for this, not just difficulty.
+- The phone split attention in a way that hurt the group feeling. We added individual phone screens to solve a real pairing/UI problem (see the iteration log), but testing showed a cost: players looked down at their own phone instead of at each other or the shared screen. Several testers independently suggested a shared screen everyone reads together would make the band feel more like a group performance and less like separate people each on their own phone.
+- Instrument difficulty isn't balanced. Melody and chords didn't feel equally hard, which made the experience uneven depending on which glove a tester got.
+- The wired glove-to-Pi tether limits the performance itself. More than one tester said they wished they could just raise a hand and tap in the air. The cable is a real constraint on how physical and expressive the playing can be.
 
-```
-  Big screen:  http://localhost:8080
-  Phones:      http://192.168.137.1:8080/phone
-  Pis connect: ws://192.168.137.1:8080/ws/glove
-```
+**What we'd do differently if we restarted:** prioritize a shared, communal display over individual phone screens sooner, even if it meant a simpler pairing flow. Playtest instrument difficulty earlier instead of discovering the imbalance at the final demo. Explore a wireless or lower-friction way to mount the sensing hardware so players aren't tethered by a cable.
 
-Open the big screen in Chrome. Note the `ws://…` address: the Pis need it. Phones use the `http://…/phone` one.
+**Work distribution, how it actually played out vs. the plan in §1:** the plan called for everyone to own one glove plus one shared software piece. In practice it split differently: Yuxuan Wang (Tony) and Xie Li (Jack) did the coding (server, game UI, Pi client), while Rohil Saraf and Max Corkran did the hardware assembly and the documentation. The split ended up being coding vs. hardware-and-docs, rather than each person touching both a hardware and a software piece as planned. See §11 for the full questionnaire.
 
-**Network tips**
-- The computer and all Pis must be on the same network. School Wi-Fi often blocks devices from
-  talking to each other, so turn on the computer's hotspot (Windows: Settings → Mobile hotspot,
-  Mac: Internet Sharing) or bring a cheap travel router.
-- If Windows asks about the firewall the first time, allow Python on **private networks**.
+## 11. Group Work Distribution Questionnaire
 
-## 2. Set up each Pi
+| Person | Role actually played | Main contributions |
+| :--- | :--- | :--- |
+| Yuxuan Wang (Tony) | Coding | Server (`server.py`), game UI, phone-pairing feature, Pi client software |
+| Xie Li (Jack) | Coding | Server/game UI, Pi client software (paired with Tony on the codebase) |
+| Rohil Saraf | Hardware assembly + documentation | Glove wiring (sensor to MCP3008 to Pi), Pi setup, final write-up/README, media organization |
+| Max Corkran | Hardware assembly + documentation | Glove wiring, Pi setup, final write-up/README |
 
-Once per Pi:
-
-```bash
-sudo raspi-config                 # Interface Options → SPI → Enable, then reboot
-python3 -m venv --system-site-packages ~/gb
-~/gb/bin/pip install websockets
-```
-
-Copy `pi_client.py` onto the Pi (USB stick, `scp`, or GitHub).
-
-Check the wiring first. You should see each bar jump when you press that finger:
-
-```bash
-~/gb/bin/python pi_client.py --monitor
-```
-
-Then connect to the game. Use the address the server printed, and give each Pi its own part:
-
-```bash
-~/gb/bin/python pi_client.py --server ws://192.168.137.1:8080/ws/glove --part melody --name "Pi 1"
-~/gb/bin/python pi_client.py --server ws://192.168.137.1:8080/ws/glove --part chord  --name "Pi 2"
-~/gb/bin/python pi_client.py --server ws://192.168.137.1:8080/ws/glove --part rhythm --name "Pi 3"
-```
-
-Keep your fingers off the sensors for the first second; that's when it measures the resting level.
-The glove appears in the game lobby straight away, and its finger boxes light up as you tap.
-
-## Phones: one per player, one glove each
-
-Each player has a phone and one glove (one Pi with one MCP3008, exactly as built). The phone shows
-the falling notes, a big **NEXT ▸ finger** cue, a glow on the finger to press and how each hit landed
-(PERFECT, GREAT, ...). It plays the player's glove and game sounds (hit sparkles, combo fanfares,
-FEVER). The computer plays everything through its speakers too (every glove, the backing music and any
-instrument nobody picked) and shows a live scoreboard. With two gloves: two players, and the computer
-plays the third instrument.
-
-**Interactive extras on the phone**
-- **FEVER:** good hits fill the FEVER meter (misses drain it). When it's full the phone says
-  *TAP THE SCREEN FOR FEVER!*: tap it with your free hand for 8 seconds of double points. The lanes
-  glow and the big screen announces it.
-- **Combo milestones** (10, 25, 50, 100 …) pop up with a fanfare and appear on the big screen.
-- **Band feed:** each phone shows the other players' live scores and calls out their FEVERs and combos.
-- **Cheers:** emoji buttons in the lobby and on the results screen float up on the big screen and on
-  every other phone.
-- **Glove check:** in the lobby, press each finger once; when all five work the phone says *Glove ready*.
-- Android phones also vibrate on misses, milestones and FEVER.
-
-**Gloves.** Start each Pi as usual, with its own name:
-
-```bash
-~/gb/bin/python pi_client.py --server ws://192.168.137.1:8080/ws/glove --name "Pi 1"
-~/gb/bin/python pi_client.py --server ws://192.168.137.1:8080/ws/glove --name "Pi 2"
-```
-
-Give every Pi a different `--name`; phones remember their glove by that name.
-
-**Phones.** All phones must be on the same Wi-Fi as the computer.
-1. Scan the QR code in the big screen's **3 · Phones** section, or open the address printed by the
-   server (`http://<computer>:8080/phone`). Enter a name and press **JOIN THE BAND**.
-2. **Pair your glove:** tap **Pair**, then press any finger on your glove. Or pick it from the list.
-   Each finger lights up and counts taps, so the phone doubles as a sensor check. A glove paired to
-   one phone never plays on anyone else's.
-3. **Pick your instrument:** Melody, Chords or Drums. Each new phone starts on one nobody has yet;
-   the buttons show who else picked what. Two players can pick the same one; each is scored on their own.
-4. Leave **Play along** ticked. The big screen lists every phone with its glove and instrument.
-
-**Play.** Pick a song on the big screen and press **PLAY**. Every phone counts in and starts on the same
-beat (they sync clocks with the server). Instruments picked on phones are not auto-played by the
-computer. During the song the big screen shows each phone's live score; at the end every phone
-shows its own rank, and the big screen shows the whole band. **Esc** on the big screen stops
-everyone.
-
-- **Put each phone where its player can see it** (a stand or strapped to the wrist). The screen stays on
-  during a song.
-- **No sound?** Click the big screen once so its sound is on (the pill turns green). On a phone, tap
-  *Tap here to turn sound on* if it shows; on iPhone also check the silent switch. Each phone has
-  volume, glove-sound and sound-effect switches in *Settings*, and a **Test sound** button.
-- **Glove delay fix** and **Note speed** are set per phone.
-- Pairings last while the server runs. A glove no phone has paired keeps working with the big
-  screen as before, using its `--part`.
-
-## 3. Play
-
-1. Pick a song.
-2. For each part choose **GLOVE** (Pi), **KEYS** (keyboard) or **AUTO** (computer plays it).
-   Parts switch to GLOVE by themselves when a glove connects.
-3. Press **PLAY**. After a 4-beat count-in, tap as each note reaches the line. **Esc** quits.
-
-Keyboard keys: melody `Q W E R T` · chords `A S D F G` · drums `Z X C V B` (thumb → pinky).
-
-What each finger plays is shown on the lobby cards and on the notes, and changes per song:
-
-| Glove | Thumb → Pinky |
-|---|---|
-| Melody | five notes, e.g. A B C D E |
-| Chords | five chords, e.g. Am F C G Em |
-| Drums | kick, snare, hi-hat, tom, crash |
-
-### Scoring
-
-| Judgement | Timing | Points |
-|---|---|---|
-| PERFECT | within ±45 ms | 300 |
-| GREAT | within ±90 ms | 200 |
-| GOOD | within ±140 ms | 100 |
-| MISS | note passed | 0, combo resets |
-
-Every 10 notes in a row raises your multiplier (up to ×4). At the end each player and the band get
-a rank from accuracy: **S** ≥ 95%, **A** ≥ 85%, **B** ≥ 70%, **C** ≥ 55%, else **D**, plus stars and
-badges like FULL COMBO. Best scores are saved per song.
-
-## No sound?
-
-Sound always comes from the game page in the browser, never from the Pi.
-
-- Browsers keep a page silent until you click it or press a key. Glove taps don't count. Click
-  anywhere on the page once (the pill at the top turns green: **Sound on**), or press **🔊 Test sound**.
-  If a glove taps while sound is off, a red banner tells you.
-
-## Checking the sensors
-
-1. **On the Pi, no server needed:** `python3 pi_client.py --monitor`. Each finger shows a bar and a
-   number from 0 to 1. Pressing a sensor should push its number up (about 0.3–1.0).
-   - Every number stays at 0.00 → SPI is off (`sudo raspi-config` → Interface Options → SPI) or the
-     MCP3008's power/CLK/DOUT/DIN/CS wires are wrong.
-   - One finger never moves → that FSR's two wires: one to 3.3 V, the other to its CH pin.
-   - A finger reads near 1.00 without pressing → its 10 kΩ resistor from CH to GND is missing.
-2. **Pi to server:** `python3 pi_client.py --server ws://<computer-ip>:8080/ws/glove --part chord -v`.
-   The Pi prints `tap Index  vel 0.62` for every press, and the server window prints *Glove connected*.
-   No taps printed while the monitor bars move → lower the threshold: `--threshold 0.06`.
-3. **Server to game:** on the game page, click once (pill turns green). Each press lights up its finger,
-   adds one to that finger's count, shows its strength under the buttons, and plays the sound.
-- Check the *Volume* slider, your computer's volume, and that the browser tab isn't muted.
-- Still nothing? Try Chrome: open `http://localhost:8080` in it.
-
-## Tuning
-
-- **Taps missed** → lower the threshold: `--threshold 0.06`. **Extra taps** → raise it: `--threshold 0.15`.
-- **Always "LATE" with gloves** → raise *Glove delay fix* in the lobby (it subtracts Wi-Fi and sensor delay).
-  Always "EARLY" → lower it.
-- **Notes too fast or too slow** → *Note speed* slider (seconds a note takes to fall).
-
-## Testing without gloves
-
-- Set parts to **KEYS** and play on the keyboard.
-- Pretend to be a Pi from any computer (type 1–5 and Enter to tap):
-  `python pi_client.py --mock --server ws://localhost:8080/ws/glove --part chord`
-
-## Play your own song (bring your own track)
-
-The last card in the song list, **+ Your song**, plays any audio file you have (MP3, M4A, WAV) as the
-backing track, and you make the note chart yourself by playing along.
-
-1. Click **+ Your song**, then **♪ Load your audio file**. Set the title and tempo (the tempo is only
-   used for the four-click count-in).
-2. Optional: type lyric lines in the box, one per line.
-3. In *Set up the band*, set the parts you want to record to **KEYS** or **GLOVE** and the rest to **AUTO**.
-4. Press **● RECORD CHART**. After four clicks the track starts; tap along on your gloves or keys.
-   Press **Space** as each lyric line starts. Press **Esc** or **Enter** to stop and save (it also
-   stops by itself at the end of the track).
-5. Press **PLAY**. Your taps are now the notes, and the lyrics show above the highway at the times
-   you marked.
-
-Each recording only replaces the parts you recorded, so you can record melody, chords and drums in
-separate passes (or one per player). Untick *Play glove sounds over the track* if you only want to hear
-the track. *Glove sounds from* picks which song's notes and chords the gloves play.
-
-The chart and lyrics are saved in the browser, but the audio file is not: load it again after a reload.
-**Export chart** saves a `.gloveband.json` file you can share; **Import chart** loads one (load the same
-audio file with it). **Clear notes** wipes the recorded notes and lyric timings.
-
-To time lyric lines without re-recording notes, set every part to **AUTO**, type the lines, and press
-**● RECORD CHART**: only the Space-bar timings are saved.
-
-### Ready-made chart: Legends Never Die
-
-`charts/legends-never-die.gloveband.json` is a full chart (all three gloves, about 3:55) synced to the
-Against the Current MP3. In **+ Your song**, load your MP3, then **Import chart** and pick this file.
-The chord and drum notes follow the track's 140 BPM beat grid, its chord changes (E, C, D, Am, with the
-B chords left to the band) and each section's groove. The melody glove plays an original line on the
-chord notes, not the vocal melody. No lyrics are included; type your own lines if you want them on
-screen.
-
-A chart can set `offset` (seconds to the track's first beat) so the count-in clicks land on the beat,
-and `sections` (`[{"name": "Chorus", "t": 62.08}, …]`) for the section banners.
-
-## Adding songs
-
-Songs live in `static/songs.js`. Copy an entry in `SONGS` and change:
-
-- `bpm`, `title`, `key`
-- `melody.labels` / `melody.midi`: the five notes on the melody glove
-- `chord.labels` / `chord.voicings` / `chord.roots`: the five chords on the chord glove
-- `sections`: each has `bars`, a chord progression `prog` (using your five chord labels), and
-  patterns for melody (`mel`), chords (`chord`) and drums (`drum`). Use `mel: 'rest'` for a
-  chords-and-drums-only section. New patterns are lists of `[beat, finger]`.
-
-"Legends Never Die" uses the song's chords, tempo and a drum groove; the melody glove plays an original
-harmony line rather than the vocal melody. The other three songs are originals written for this project.
-
-## Start a Pi's client automatically on boot (optional)
-
-Create `/etc/systemd/system/gloveband.service` (change the user, address and part):
-
-```ini
-[Unit]
-Description=Glove Band glove client
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=pi
-ExecStart=/home/pi/gb/bin/python /home/pi/pi_client.py --server ws://192.168.137.1:8080/ws/glove --part melody --name "Pi 1"
-Restart=always
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Then `sudo systemctl enable --now gloveband`.
+This is a different split from the original plan in §1, which called for each person to own one glove and one shared software piece. In practice the team split along coding vs. hardware-and-documentation lines instead. Both halves of the work were real and necessary: the gloves don't work without the software, and the software had nothing to talk to without working gloves. Worth naming honestly here, since the rubric asks group work to be a genuinely joint effort rather than separate pieces loosely joined together.
