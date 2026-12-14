@@ -15,6 +15,6 @@ Please place links here to the README.md's for each of your labs here:
 
 [Lab 6. Little Interactions Everywhere](Lab%206/)
 
-[Final Project Glove Band](https://github.com/TonyW755/Interactive-Lab-Hub/tree/Fall2026/Final%20Project)
+[Final Project: Glove Band](https://github.com/TonyW755/Interactive-Lab-Hub/tree/Fall2026/Final%20Project)
 
 
