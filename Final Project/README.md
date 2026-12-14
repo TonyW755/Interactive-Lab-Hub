@@ -179,7 +179,7 @@ Video of user testing, recorded during the Dec 7 final presentation walk-around,
 
 | Person | Role actually played | Main contributions |
 | :--- | :--- | :--- |
-| Yuxuan Wang (Tony) | Coding | Server (`server.py`), game UI, phone-pairing feature, Pi client software |
+| Yuxuan Wang (Tony) | Coding | Server (`server.py`), game UI, phone-pairing feature, Pi client software, Procurement of components|
 | Xie Li (Jack) | Coding | Server/game UI, Pi client software (paired with Tony on the codebase) |
 | Rohil Saraf | Hardware assembly + documentation | Glove wiring (sensor to MCP3008 to Pi), Pi setup, final write-up/README, media organization |
 | Max Corkran | Hardware assembly + documentation | Glove wiring, Pi setup, final write-up/README |
