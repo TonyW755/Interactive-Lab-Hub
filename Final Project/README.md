@@ -4,6 +4,8 @@
 
 **Project name: Glove Band**
 
+**Demo video (60 s):** [glove-band-demo-60s.mp4](glove-band-demo-60s.mp4)
+
 ---
 
 ## 1. Team & Work Distribution
@@ -159,6 +161,8 @@ The game software is built and lives in [`Final Project/code/`](code/) in this r
 This code is synced from Tony's fork as of Nov 30. Re-sync `Final Project/code/` from there before the final write-up if it changes further.
 
 ## 9. Video
+
+**60-second demo:** [glove-band-demo-60s.mp4](glove-band-demo-60s.mp4) (in this folder). Recorded from the game itself: two players join on their phones and pair their gloves, pick instruments, start on the same beat, follow the next-finger cues, trigger FEVER, and finish on the results and cheers screens, with the big screen's live scoreboard in the final chorus.
 
 Video of user testing, recorded during the Dec 7 final presentation walk-around, is linked from §7d above (hosted on Google Drive, not committed to the repo, to keep it small). [Full folder with all 7 clips](https://drive.google.com/drive/folders/1LgFly6azEs9L6RklRe9fOupOpm13NZNJ).
 
